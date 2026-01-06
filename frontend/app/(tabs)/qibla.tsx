@@ -37,7 +37,7 @@ const COLORS = {
   kaaba: '#FFD700',
 };
 
-const API_BASE = Constants.expoConfig?.extra?.apiUrl || '';
+const API_BASE = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 
 export default function QiblaScreen() {
   const [loading, setLoading] = useState(true);
