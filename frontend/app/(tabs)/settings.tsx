@@ -19,7 +19,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import axios from 'axios';
-import Constants from 'expo-constants';
 
 const COLORS = {
   primary: '#1B4D3E',
