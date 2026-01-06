@@ -347,6 +347,7 @@ export default function QuranScreen() {
               renderItem={renderAyahItem}
               contentContainerStyle={styles.ayahsList}
               showsVerticalScrollIndicator={false}
+              extraData={selectedLanguage}
             />
           )}
         </SafeAreaView>
