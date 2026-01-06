@@ -684,8 +684,10 @@ async def get_asma_ul_husna():
     return {"names": ASMA_UL_HUSNA, "total": 99}
 
 @api_router.get("/asma-ul-husna/{number}")
-async def get_name_by_number(number: int = Query(..., ge=1, le=99)):
+async def get_name_by_number(number: int):
     """Get a specific name of Allah by number"""
+    if number < 1 or number > 99:
+        raise HTTPException(status_code=400, detail="Number must be between 1 and 99")
     for name in ASMA_UL_HUSNA:
         if name["number"] == number:
             return name
