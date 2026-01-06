@@ -681,7 +681,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     margin: 6,
-    minHeight: 140,
+    minHeight: 160,
+    alignItems: 'center',
   },
   juzCardHighlight: {
     borderWidth: 2,
