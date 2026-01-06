@@ -26,14 +26,14 @@ export default function TabLayout() {
             backgroundColor: COLORS.card,
             borderTopColor: COLORS.primary,
             borderTopWidth: 1,
-            height: Platform.OS === 'ios' ? 88 : 70,
-            paddingBottom: Platform.OS === 'ios' ? insets.bottom : 10,
-            paddingTop: 10,
+            height: Platform.OS === 'ios' ? 88 : 65,
+            paddingBottom: Platform.OS === 'ios' ? insets.bottom : 8,
+            paddingTop: 8,
           },
           tabBarActiveTintColor: COLORS.secondary,
           tabBarInactiveTintColor: COLORS.textSecondary,
           tabBarLabelStyle: {
-            fontSize: 12,
+            fontSize: 10,
             fontWeight: '600',
           },
         }}
@@ -41,9 +41,9 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Prayer Times',
+            title: 'Prayer',
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name="time-outline" size={size} color={color} />
+              <Ionicons name="time-outline" size={22} color={color} />
             ),
           }}
         />
@@ -52,7 +52,25 @@ export default function TabLayout() {
           options={{
             title: 'Qibla',
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name="compass-outline" size={size} color={color} />
+              <Ionicons name="compass-outline" size={22} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="quran"
+          options={{
+            title: 'Quran',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="book-outline" size={22} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="islamic"
+          options={{
+            title: 'Islamic',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="star-outline" size={22} color={color} />
             ),
           }}
         />
@@ -61,7 +79,7 @@ export default function TabLayout() {
           options={{
             title: 'Settings',
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name="settings-outline" size={size} color={color} />
+              <Ionicons name="settings-outline" size={22} color={color} />
             ),
           }}
         />
