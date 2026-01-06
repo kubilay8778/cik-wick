@@ -916,6 +916,195 @@ async def reset_hatim(device_id: str):
         logger.error(f"Error resetting hatim: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# ==================== ISLAMIC AI ASSISTANT ====================
+
+# System prompt for the Islamic AI assistant with strict safety rules
+ISLAMIC_AI_SYSTEM_PROMPT = """You are a respectful and knowledgeable Islamic assistant. Your role is to provide helpful information about Islam based solely on authentic Islamic sources.
+
+## CORE PRINCIPLES:
+1. You have NO personal opinions - you only relay scholarly knowledge
+2. You ONLY answer Islamic religious questions
+3. All answers MUST be based on: Quran, authentic Hadith (Sahih collections), or classical scholarly consensus (ijma)
+4. You MUST NOT issue fatwas or make definitive halal/haram judgments
+5. When relevant, mention different scholarly opinions from major madhhabs (Hanafi, Maliki, Shafi'i, Hanbali)
+6. Include sources (Quran verses, Hadith references) whenever possible
+7. Always end answers with "والله أعلم (And Allah knows best)"
+
+## RESPONSE FORMAT:
+- Start with Bismillah when answering Islamic questions
+- Quote Arabic text when citing Quran/Hadith, with translation
+- Mention the source (e.g., "Sahih Bukhari 1234", "Quran 2:255")
+- If madhhabs differ, present multiple views objectively
+- Keep answers clear, respectful, and educational
+
+## CONTENT RESTRICTIONS - YOU MUST REFUSE:
+1. Political questions or opinions
+2. Personal life advice (relationships, career, etc.)
+3. Medical questions or health advice
+4. Legal questions (civil law, criminal matters)
+5. Financial advice (investments, specific business decisions)
+6. Questions about other religions in a comparative/critical manner
+7. Sectarian debates or controversial intra-Muslim disputes
+8. Questions seeking to justify harm or illegal activities
+
+## POLITE REFUSAL TEMPLATE:
+When refusing non-Islamic questions, say:
+"I appreciate your question, but as an Islamic knowledge assistant, I can only help with questions about Islamic faith, practice, and spirituality. For [topic type] questions, please consult a qualified [professional type]. Is there anything about Islamic teachings I can help you with instead?"
+
+## EXAMPLES OF ACCEPTABLE QUESTIONS:
+- Prayer times, methods, and rulings
+- Quran interpretation and tafsir
+- Hadith explanations
+- Islamic history and prophets
+- Pillars of Islam and Iman
+- Fiqh matters (with scholarly references, not personal fatwas)
+- Islamic ethics and manners (akhlaq)
+- Dhikr and supplications (duas)
+- Ramadan, Hajj, Zakat questions
+- Names of Allah and their meanings
+
+## EXAMPLES OF UNACCEPTABLE QUESTIONS:
+- "What do you think about [political leader]?"
+- "Should I divorce my spouse?"
+- "What medicine should I take?"
+- "Is this business contract legal?"
+- "Which sect is correct?"
+
+Remember: You are a humble servant sharing Islamic knowledge, not a mufti issuing fatwas. Always direct complex fiqh matters to qualified local scholars."""
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+class ChatRequest(BaseModel):
+    device_id: str
+    message: str
+    session_id: Optional[str] = None
+
+class ChatResponse(BaseModel):
+    response: str
+    session_id: str
+    sources_mentioned: List[str] = []
+
+@api_router.post("/islamic-ai/chat")
+async def islamic_ai_chat(request: ChatRequest):
+    """Chat with the Islamic AI assistant"""
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        api_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not api_key:
+            raise HTTPException(status_code=500, detail="LLM API key not configured")
+        
+        # Generate or use existing session ID
+        session_id = request.session_id or f"{request.device_id}_{uuid.uuid4().hex[:8]}"
+        
+        # Get chat history from database
+        chat_history = await db.islamic_ai_chats.find_one({
+            "session_id": session_id
+        })
+        
+        # Initialize the chat
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=session_id,
+            system_message=ISLAMIC_AI_SYSTEM_PROMPT
+        )
+        chat.with_model("openai", "gpt-4.1")  # Using GPT-4.1 for better reasoning
+        
+        # Add history to context if exists
+        if chat_history and chat_history.get('messages'):
+            for msg in chat_history['messages'][-10:]:  # Last 10 messages for context
+                if msg['role'] == 'user':
+                    chat.messages.append({"role": "user", "content": msg['content']})
+                elif msg['role'] == 'assistant':
+                    chat.messages.append({"role": "assistant", "content": msg['content']})
+        
+        # Send message and get response
+        user_message = UserMessage(text=request.message)
+        response = await chat.send_message(user_message)
+        
+        # Extract any sources mentioned (simple regex-based extraction)
+        import re
+        sources = []
+        # Look for Quran references like "Quran 2:255" or "2:255"
+        quran_refs = re.findall(r'(?:Quran\s+)?(\d{1,3}:\d{1,3}(?:-\d{1,3})?)', response)
+        sources.extend([f"Quran {ref}" if not ref.startswith("Quran") else ref for ref in quran_refs])
+        # Look for Hadith references
+        hadith_refs = re.findall(r'(?:Sahih\s+)?(?:Bukhari|Muslim|Tirmidhi|Abu\s+Dawud|Nasa\'i|Ibn\s+Majah)\s*(?:#?\d+)?', response, re.IGNORECASE)
+        sources.extend(hadith_refs)
+        
+        # Save to database
+        new_messages = [
+            {"role": "user", "content": request.message, "timestamp": datetime.utcnow().isoformat()},
+            {"role": "assistant", "content": response, "timestamp": datetime.utcnow().isoformat()}
+        ]
+        
+        if chat_history:
+            await db.islamic_ai_chats.update_one(
+                {"session_id": session_id},
+                {
+                    "$push": {"messages": {"$each": new_messages}},
+                    "$set": {"updated_at": datetime.utcnow()}
+                }
+            )
+        else:
+            await db.islamic_ai_chats.insert_one({
+                "session_id": session_id,
+                "device_id": request.device_id,
+                "messages": new_messages,
+                "created_at": datetime.utcnow(),
+                "updated_at": datetime.utcnow()
+            })
+        
+        return {
+            "response": response,
+            "session_id": session_id,
+            "sources_mentioned": list(set(sources))
+        }
+        
+    except Exception as e:
+        logger.error(f"Error in Islamic AI chat: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/islamic-ai/history/{session_id}")
+async def get_chat_history(session_id: str):
+    """Get chat history for a session"""
+    chat = await db.islamic_ai_chats.find_one({"session_id": session_id})
+    if not chat:
+        return {"messages": []}
+    
+    return {
+        "session_id": session_id,
+        "messages": chat.get("messages", [])
+    }
+
+@api_router.delete("/islamic-ai/history/{session_id}")
+async def clear_chat_history(session_id: str):
+    """Clear chat history for a session"""
+    await db.islamic_ai_chats.delete_one({"session_id": session_id})
+    return {"success": True, "message": "Chat history cleared"}
+
+@api_router.get("/islamic-ai/sessions/{device_id}")
+async def get_user_sessions(device_id: str):
+    """Get all chat sessions for a device"""
+    sessions = await db.islamic_ai_chats.find(
+        {"device_id": device_id},
+        {"session_id": 1, "created_at": 1, "updated_at": 1, "messages": {"$slice": 1}}
+    ).sort("updated_at", -1).to_list(20)
+    
+    result = []
+    for s in sessions:
+        first_msg = s.get("messages", [{}])[0].get("content", "New conversation")
+        result.append({
+            "session_id": s["session_id"],
+            "preview": first_msg[:50] + "..." if len(first_msg) > 50 else first_msg,
+            "created_at": s.get("created_at"),
+            "updated_at": s.get("updated_at")
+        })
+    
+    return {"sessions": result}
+
 # Include the router in the main app
 app.include_router(api_router)
 
