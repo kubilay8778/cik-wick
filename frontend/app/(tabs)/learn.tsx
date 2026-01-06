@@ -275,17 +275,17 @@ export default function LearnScreen() {
           )}
         </View>
         
-        <Text style={styles.juzArabic}>{juz.arabic}</Text>
-        <Text style={styles.juzName}>{juz.name}</Text>
+        <Text style={styles.juzArabic}>{juz.arabic || ''}</Text>
+        <Text style={styles.juzName}>{juz.name || `Juz ${juz.juz}`}</Text>
         <Text style={styles.juzRange}>
-          Surah {juz.start_surah}:{juz.start_ayah} - {juz.end_surah}:{juz.end_ayah}
+          {juz.start_surah}:{juz.start_ayah} → {juz.end_surah}:{juz.end_ayah}
         </Text>
         
         {/* Progress Bar */}
         <View style={styles.progressBar}>
           <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
         </View>
-        <Text style={styles.progressText}>{progressPercent}%</Text>
+        <Text style={styles.progressText}>{progressPercent}% complete</Text>
       </TouchableOpacity>
     );
   };
