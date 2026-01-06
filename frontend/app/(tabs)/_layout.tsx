@@ -42,7 +42,7 @@ export default function TabLayout() {
           name="index"
           options={{
             title: 'Prayer',
-            tabBarIcon: ({ color, size }) => (
+            tabBarIcon: ({ color }) => (
               <Ionicons name="time-outline" size={20} color={color} />
             ),
           }}
@@ -51,8 +51,17 @@ export default function TabLayout() {
           name="qibla"
           options={{
             title: 'Qibla',
-            tabBarIcon: ({ color, size }) => (
+            tabBarIcon: ({ color }) => (
               <Ionicons name="compass-outline" size={20} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="learn"
+          options={{
+            title: 'Learn',
+            tabBarIcon: ({ color }) => (
+              <Ionicons name="school-outline" size={20} color={color} />
             ),
           }}
         />
@@ -60,7 +69,7 @@ export default function TabLayout() {
           name="quran"
           options={{
             title: 'Quran',
-            tabBarIcon: ({ color, size }) => (
+            tabBarIcon: ({ color }) => (
               <Ionicons name="book-outline" size={20} color={color} />
             ),
           }}
@@ -69,7 +78,7 @@ export default function TabLayout() {
           name="assistant"
           options={{
             title: 'AI',
-            tabBarIcon: ({ color, size }) => (
+            tabBarIcon: ({ color }) => (
               <Ionicons name="sparkles" size={20} color={color} />
             ),
           }}
@@ -78,7 +87,7 @@ export default function TabLayout() {
           name="islamic"
           options={{
             title: 'More',
-            tabBarIcon: ({ color, size }) => (
+            tabBarIcon: ({ color }) => (
               <Ionicons name="star-outline" size={20} color={color} />
             ),
           }}
@@ -87,7 +96,7 @@ export default function TabLayout() {
           name="settings"
           options={{
             title: 'Settings',
-            tabBarIcon: ({ color, size }) => (
+            tabBarIcon: ({ color }) => (
               <Ionicons name="settings-outline" size={20} color={color} />
             ),
           }}
