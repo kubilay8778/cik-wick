@@ -180,13 +180,17 @@ export default function PrayerTimesScreen() {
       // Check for saved location first
       const savedLat = await AsyncStorage.getItem('savedLatitude');
       const savedLon = await AsyncStorage.getItem('savedLongitude');
+      const savedLocationName = await AsyncStorage.getItem('locationName');
       
       if (savedLat && savedLon) {
         const lat = parseFloat(savedLat);
         const lon = parseFloat(savedLon);
         setLocation({ lat, lon });
-        await getLocationName(lat, lon);
+        if (savedLocationName) {
+          setLocationName(savedLocationName);
+        }
         await fetchPrayerTimes(lat, lon);
+        setLoading(false);
         return;
       }
 
