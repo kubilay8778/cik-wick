@@ -177,10 +177,13 @@ export default function PrayerTimesScreen() {
 
   const loadLocation = useCallback(async () => {
     try {
+      console.log('Loading location...');
       // Check for saved location first
       const savedLat = await AsyncStorage.getItem('savedLatitude');
       const savedLon = await AsyncStorage.getItem('savedLongitude');
       const savedLocationName = await AsyncStorage.getItem('locationName');
+      
+      console.log('Saved location:', savedLat, savedLon, savedLocationName);
       
       if (savedLat && savedLon) {
         const lat = parseFloat(savedLat);
@@ -194,28 +197,33 @@ export default function PrayerTimesScreen() {
         return;
       }
 
-      // Request location permission
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setError('Location permission denied. Please enable location or select a city manually.');
-        setLoading(false);
-        return;
+      // Request location permission only if no saved location
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          setError('Location permission denied. Please enable location or select a city manually.');
+          setLoading(false);
+          return;
+        }
+
+        // Get current location
+        const loc = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+
+        const { latitude, longitude } = loc.coords;
+        setLocation({ lat: latitude, lon: longitude });
+        
+        // Save location
+        await AsyncStorage.setItem('savedLatitude', latitude.toString());
+        await AsyncStorage.setItem('savedLongitude', longitude.toString());
+        
+        await getLocationName(latitude, longitude);
+        await fetchPrayerTimes(latitude, longitude);
+      } catch (locErr) {
+        console.error('Location error:', locErr);
+        setError('Location permission denied. Please select a city manually from settings.');
       }
-
-      // Get current location
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const { latitude, longitude } = loc.coords;
-      setLocation({ lat: latitude, lon: longitude });
-      
-      // Save location
-      await AsyncStorage.setItem('savedLatitude', latitude.toString());
-      await AsyncStorage.setItem('savedLongitude', longitude.toString());
-      
-      await getLocationName(latitude, longitude);
-      await fetchPrayerTimes(latitude, longitude);
     } catch (err: any) {
       console.error('Error loading location:', err);
       setError('Unable to get location. Please select a city manually from settings.');
