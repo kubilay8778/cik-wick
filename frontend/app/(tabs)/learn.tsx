@@ -115,17 +115,20 @@ export default function LearnScreen() {
         axios.get(`${API_BASE}/api/quran-learning/bookmark/${id}`, { timeout: 15000 }),
       ]);
       
-      setJuzList(juzRes.data.juz_list);
+      console.log('Juz list loaded:', juzRes.data.juz_list?.length);
+      setJuzList(juzRes.data.juz_list || []);
       setProgress(progressRes.data.juz_progress || {});
       setStats({
-        total_ayahs_read: progressRes.data.total_ayahs_read,
-        completed_juz: progressRes.data.completed_juz,
-        current_streak: progressRes.data.current_streak,
-        overall_percentage: progressRes.data.overall_percentage
+        total_ayahs_read: progressRes.data.total_ayahs_read || 0,
+        completed_juz: progressRes.data.completed_juz || 0,
+        current_streak: progressRes.data.current_streak || 0,
+        overall_percentage: progressRes.data.overall_percentage || 0
       });
       setBookmark(bookmarkRes.data.bookmark);
     } catch (err) {
       console.error('Error loading learning data:', err);
+      // Set empty defaults on error
+      setJuzList([]);
     } finally {
       setLoading(false);
     }
