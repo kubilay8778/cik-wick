@@ -1105,6 +1105,382 @@ async def get_user_sessions(device_id: str):
     
     return {"sessions": result}
 
+# ==================== QURAN LEARNING MODE ====================
+
+# Juz information with starting surahs
+JUZ_INFO = [
+    {"juz": 1, "name": "Alif Lam Mim", "arabic": "الم", "start_surah": 1, "start_ayah": 1, "end_surah": 2, "end_ayah": 141},
+    {"juz": 2, "name": "Sayaqul", "arabic": "سَيَقُولُ", "start_surah": 2, "start_ayah": 142, "end_surah": 2, "end_ayah": 252},
+    {"juz": 3, "name": "Tilka r-Rusul", "arabic": "تِلْكَ الرُّسُلُ", "start_surah": 2, "start_ayah": 253, "end_surah": 3, "end_ayah": 92},
+    {"juz": 4, "name": "Lan Tanalu", "arabic": "لَنْ تَنَالُوا", "start_surah": 3, "start_ayah": 93, "end_surah": 4, "end_ayah": 23},
+    {"juz": 5, "name": "Wal-Muhsanat", "arabic": "وَالْمُحْصَنَاتُ", "start_surah": 4, "start_ayah": 24, "end_surah": 4, "end_ayah": 147},
+    {"juz": 6, "name": "La Yuhibbu Allah", "arabic": "لَا يُحِبُّ اللَّهُ", "start_surah": 4, "start_ayah": 148, "end_surah": 5, "end_ayah": 81},
+    {"juz": 7, "name": "Wa Idha Sami'u", "arabic": "وَإِذَا سَمِعُوا", "start_surah": 5, "start_ayah": 82, "end_surah": 6, "end_ayah": 110},
+    {"juz": 8, "name": "Wa Law Annana", "arabic": "وَلَوْ أَنَّنَا", "start_surah": 6, "start_ayah": 111, "end_surah": 7, "end_ayah": 87},
+    {"juz": 9, "name": "Qal al-Mala", "arabic": "قَالَ الْمَلَأُ", "start_surah": 7, "start_ayah": 88, "end_surah": 8, "end_ayah": 40},
+    {"juz": 10, "name": "Wa A'lamu", "arabic": "وَاعْلَمُوا", "start_surah": 8, "start_ayah": 41, "end_surah": 9, "end_ayah": 92},
+    {"juz": 11, "name": "Ya'tadhirun", "arabic": "يَعْتَذِرُونَ", "start_surah": 9, "start_ayah": 93, "end_surah": 11, "end_ayah": 5},
+    {"juz": 12, "name": "Wa Ma Min Dabbah", "arabic": "وَمَا مِنْ دَابَّةٍ", "start_surah": 11, "start_ayah": 6, "end_surah": 12, "end_ayah": 52},
+    {"juz": 13, "name": "Wa Ma Ubarri'u", "arabic": "وَمَا أُبَرِّئُ", "start_surah": 12, "start_ayah": 53, "end_surah": 14, "end_ayah": 52},
+    {"juz": 14, "name": "Rubama", "arabic": "رُبَمَا", "start_surah": 15, "start_ayah": 1, "end_surah": 16, "end_ayah": 128},
+    {"juz": 15, "name": "Subhan alladhi", "arabic": "سُبْحَانَ الَّذِي", "start_surah": 17, "start_ayah": 1, "end_surah": 18, "end_ayah": 74},
+    {"juz": 16, "name": "Qal Alam", "arabic": "قَالَ أَلَمْ", "start_surah": 18, "start_ayah": 75, "end_surah": 20, "end_ayah": 135},
+    {"juz": 17, "name": "Iqtaraba", "arabic": "اقْتَرَبَ", "start_surah": 21, "start_ayah": 1, "end_surah": 22, "end_ayah": 78},
+    {"juz": 18, "name": "Qad Aflaha", "arabic": "قَدْ أَفْلَحَ", "start_surah": 23, "start_ayah": 1, "end_surah": 25, "end_ayah": 20},
+    {"juz": 19, "name": "Wa Qal alladhina", "arabic": "وَقَالَ الَّذِينَ", "start_surah": 25, "start_ayah": 21, "end_surah": 27, "end_ayah": 55},
+    {"juz": 20, "name": "A'man Khalaqa", "arabic": "أَمَّنْ خَلَقَ", "start_surah": 27, "start_ayah": 56, "end_surah": 29, "end_ayah": 45},
+    {"juz": 21, "name": "Utlu Ma Uhiya", "arabic": "اتْلُ مَا أُوحِيَ", "start_surah": 29, "start_ayah": 46, "end_surah": 33, "end_ayah": 30},
+    {"juz": 22, "name": "Wa Man Yaqnut", "arabic": "وَمَنْ يَقْنُتْ", "start_surah": 33, "start_ayah": 31, "end_surah": 36, "end_ayah": 27},
+    {"juz": 23, "name": "Wa Mali", "arabic": "وَمَا لِيَ", "start_surah": 36, "start_ayah": 28, "end_surah": 39, "end_ayah": 31},
+    {"juz": 24, "name": "Fa Man Azlamu", "arabic": "فَمَنْ أَظْلَمُ", "start_surah": 39, "start_ayah": 32, "end_surah": 41, "end_ayah": 46},
+    {"juz": 25, "name": "Ilayhi Yuraddu", "arabic": "إِلَيْهِ يُرَدُّ", "start_surah": 41, "start_ayah": 47, "end_surah": 45, "end_ayah": 37},
+    {"juz": 26, "name": "Ha Mim", "arabic": "حم", "start_surah": 46, "start_ayah": 1, "end_surah": 51, "end_ayah": 30},
+    {"juz": 27, "name": "Qala Fama Khatbukum", "arabic": "قَالَ فَمَا خَطْبُكُمْ", "start_surah": 51, "start_ayah": 31, "end_surah": 57, "end_ayah": 29},
+    {"juz": 28, "name": "Qad Sami'a Allah", "arabic": "قَدْ سَمِعَ اللَّهُ", "start_surah": 58, "start_ayah": 1, "end_surah": 66, "end_ayah": 12},
+    {"juz": 29, "name": "Tabaraka alladhi", "arabic": "تَبَارَكَ الَّذِي", "start_surah": 67, "start_ayah": 1, "end_surah": 77, "end_ayah": 50},
+    {"juz": 30, "name": "Amma Yatasaa'alun", "arabic": "عَمَّ يَتَسَاءَلُونَ", "start_surah": 78, "start_ayah": 1, "end_surah": 114, "end_ayah": 6},
+]
+
+class LearningProgressUpdate(BaseModel):
+    device_id: str
+    juz_number: int
+    ayahs_read: List[int] = []  # List of ayah numbers read
+    last_ayah: int = 0
+    completed: bool = False
+
+class ReadingSessionCreate(BaseModel):
+    device_id: str
+    juz_number: int
+    duration_minutes: int
+    ayahs_read: int
+
+@api_router.get("/quran-learning/juz-list")
+async def get_juz_list():
+    """Get list of all 30 Juz with info"""
+    return {"juz_list": JUZ_INFO}
+
+@api_router.get("/quran-learning/juz/{juz_number}/content")
+async def get_juz_learning_content(juz_number: int):
+    """Get Juz content for learning with translations"""
+    if juz_number < 1 or juz_number > 30:
+        raise HTTPException(status_code=400, detail="Juz number must be between 1 and 30")
+    
+    try:
+        juz_info = JUZ_INFO[juz_number - 1]
+        
+        async with httpx.AsyncClient() as client:
+            # Get Arabic text
+            arabic_resp = await client.get(
+                f"https://api.alquran.cloud/v1/juz/{juz_number}/quran-uthmani",
+                timeout=30.0
+            )
+            # Get English translation
+            english_resp = await client.get(
+                f"https://api.alquran.cloud/v1/juz/{juz_number}/en.sahih",
+                timeout=30.0
+            )
+            # Get Turkish translation
+            turkish_resp = await client.get(
+                f"https://api.alquran.cloud/v1/juz/{juz_number}/tr.diyanet",
+                timeout=30.0
+            )
+            
+            arabic_data = arabic_resp.json().get('data', {}) if arabic_resp.status_code == 200 else {}
+            english_data = english_resp.json().get('data', {}) if english_resp.status_code == 200 else {}
+            turkish_data = turkish_resp.json().get('data', {}) if turkish_resp.status_code == 200 else {}
+            
+            arabic_ayahs = arabic_data.get('ayahs', [])
+            english_ayahs = english_data.get('ayahs', [])
+            turkish_ayahs = turkish_data.get('ayahs', [])
+            
+            # Combine ayahs with translations
+            combined_ayahs = []
+            for i, ar_ayah in enumerate(arabic_ayahs):
+                combined_ayahs.append({
+                    "number": ar_ayah.get('number'),
+                    "numberInSurah": ar_ayah.get('numberInSurah'),
+                    "surah_number": ar_ayah.get('surah', {}).get('number'),
+                    "surah_name": ar_ayah.get('surah', {}).get('englishName'),
+                    "surah_arabic": ar_ayah.get('surah', {}).get('name'),
+                    "page": ar_ayah.get('page'),
+                    "arabic": ar_ayah.get('text', ''),
+                    "english": english_ayahs[i].get('text', '') if i < len(english_ayahs) else '',
+                    "turkish": turkish_ayahs[i].get('text', '') if i < len(turkish_ayahs) else ''
+                })
+            
+            # Group by surah for better learning structure
+            surahs_in_juz = {}
+            for ayah in combined_ayahs:
+                surah_num = ayah['surah_number']
+                if surah_num not in surahs_in_juz:
+                    surahs_in_juz[surah_num] = {
+                        "number": surah_num,
+                        "name": ayah['surah_name'],
+                        "arabic_name": ayah['surah_arabic'],
+                        "ayahs": []
+                    }
+                surahs_in_juz[surah_num]["ayahs"].append(ayah)
+            
+            return {
+                "juz_number": juz_number,
+                "juz_name": juz_info["name"],
+                "juz_arabic": juz_info["arabic"],
+                "total_ayahs": len(combined_ayahs),
+                "surahs": list(surahs_in_juz.values()),
+                "ayahs": combined_ayahs
+            }
+            
+    except Exception as e:
+        logger.error(f"Error fetching juz content: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/quran-learning/progress/{device_id}")
+async def get_learning_progress(device_id: str):
+    """Get overall Quran learning progress for a device"""
+    progress = await db.quran_learning_progress.find({
+        "device_id": device_id
+    }).to_list(30)
+    
+    juz_progress = {}
+    total_ayahs_read = 0
+    completed_juz = 0
+    
+    for p in progress:
+        juz_num = p.get("juz_number")
+        ayahs_read = len(p.get("ayahs_read", []))
+        is_completed = p.get("completed", False)
+        
+        juz_progress[juz_num] = {
+            "juz_number": juz_num,
+            "ayahs_read": ayahs_read,
+            "last_ayah": p.get("last_ayah", 0),
+            "completed": is_completed,
+            "last_read": p.get("updated_at")
+        }
+        total_ayahs_read += ayahs_read
+        if is_completed:
+            completed_juz += 1
+    
+    # Calculate streak
+    reading_sessions = await db.reading_sessions.find({
+        "device_id": device_id
+    }).sort("date", -1).to_list(30)
+    
+    streak = 0
+    if reading_sessions:
+        from datetime import timedelta
+        today = date.today()
+        for i, session in enumerate(reading_sessions):
+            session_date = datetime.fromisoformat(session["date"]).date() if isinstance(session["date"], str) else session["date"]
+            expected_date = today - timedelta(days=i)
+            if session_date == expected_date:
+                streak += 1
+            else:
+                break
+    
+    return {
+        "device_id": device_id,
+        "juz_progress": juz_progress,
+        "total_ayahs_read": total_ayahs_read,
+        "completed_juz": completed_juz,
+        "total_juz": 30,
+        "overall_percentage": round((completed_juz / 30) * 100, 1),
+        "current_streak": streak
+    }
+
+@api_router.get("/quran-learning/progress/{device_id}/juz/{juz_number}")
+async def get_juz_progress(device_id: str, juz_number: int):
+    """Get detailed progress for a specific Juz"""
+    if juz_number < 1 or juz_number > 30:
+        raise HTTPException(status_code=400, detail="Juz number must be between 1 and 30")
+    
+    progress = await db.quran_learning_progress.find_one({
+        "device_id": device_id,
+        "juz_number": juz_number
+    })
+    
+    if not progress:
+        return {
+            "juz_number": juz_number,
+            "ayahs_read": [],
+            "total_ayahs_read": 0,
+            "last_ayah": 0,
+            "completed": False,
+            "percentage": 0
+        }
+    
+    # Estimate total ayahs in juz (approximately 200 on average)
+    total_estimated = 200
+    ayahs_read_count = len(progress.get("ayahs_read", []))
+    
+    return {
+        "juz_number": juz_number,
+        "ayahs_read": progress.get("ayahs_read", []),
+        "total_ayahs_read": ayahs_read_count,
+        "last_ayah": progress.get("last_ayah", 0),
+        "completed": progress.get("completed", False),
+        "percentage": min(round((ayahs_read_count / total_estimated) * 100, 1), 100),
+        "last_read": progress.get("updated_at")
+    }
+
+@api_router.post("/quran-learning/progress/update")
+async def update_learning_progress(update: LearningProgressUpdate):
+    """Update learning progress for a Juz"""
+    try:
+        # Get existing progress
+        existing = await db.quran_learning_progress.find_one({
+            "device_id": update.device_id,
+            "juz_number": update.juz_number
+        })
+        
+        if existing:
+            # Merge ayahs read (add new ones)
+            existing_ayahs = set(existing.get("ayahs_read", []))
+            new_ayahs = existing_ayahs.union(set(update.ayahs_read))
+            
+            await db.quran_learning_progress.update_one(
+                {"device_id": update.device_id, "juz_number": update.juz_number},
+                {
+                    "$set": {
+                        "ayahs_read": list(new_ayahs),
+                        "last_ayah": max(update.last_ayah, existing.get("last_ayah", 0)),
+                        "completed": update.completed or existing.get("completed", False),
+                        "updated_at": datetime.utcnow()
+                    }
+                }
+            )
+        else:
+            await db.quran_learning_progress.insert_one({
+                "device_id": update.device_id,
+                "juz_number": update.juz_number,
+                "ayahs_read": update.ayahs_read,
+                "last_ayah": update.last_ayah,
+                "completed": update.completed,
+                "created_at": datetime.utcnow(),
+                "updated_at": datetime.utcnow()
+            })
+        
+        return {"success": True, "juz_number": update.juz_number}
+        
+    except Exception as e:
+        logger.error(f"Error updating progress: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/quran-learning/session/record")
+async def record_reading_session(session: ReadingSessionCreate):
+    """Record a reading session for streak tracking"""
+    try:
+        today = date.today().isoformat()
+        
+        # Check if session exists for today
+        existing = await db.reading_sessions.find_one({
+            "device_id": session.device_id,
+            "date": today
+        })
+        
+        if existing:
+            # Update existing session
+            await db.reading_sessions.update_one(
+                {"device_id": session.device_id, "date": today},
+                {
+                    "$inc": {
+                        "duration_minutes": session.duration_minutes,
+                        "ayahs_read": session.ayahs_read
+                    },
+                    "$set": {"updated_at": datetime.utcnow()}
+                }
+            )
+        else:
+            await db.reading_sessions.insert_one({
+                "device_id": session.device_id,
+                "date": today,
+                "juz_number": session.juz_number,
+                "duration_minutes": session.duration_minutes,
+                "ayahs_read": session.ayahs_read,
+                "created_at": datetime.utcnow(),
+                "updated_at": datetime.utcnow()
+            })
+        
+        return {"success": True, "date": today}
+        
+    except Exception as e:
+        logger.error(f"Error recording session: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/quran-learning/stats/{device_id}")
+async def get_learning_stats(device_id: str, days: int = Query(30, ge=1, le=365)):
+    """Get detailed learning statistics"""
+    from datetime import timedelta
+    
+    start_date = (date.today() - timedelta(days=days)).isoformat()
+    
+    sessions = await db.reading_sessions.find({
+        "device_id": device_id,
+        "date": {"$gte": start_date}
+    }).to_list(365)
+    
+    total_minutes = sum(s.get("duration_minutes", 0) for s in sessions)
+    total_ayahs = sum(s.get("ayahs_read", 0) for s in sessions)
+    days_active = len(set(s["date"] for s in sessions))
+    
+    # Get completion data
+    progress = await db.quran_learning_progress.find({
+        "device_id": device_id
+    }).to_list(30)
+    
+    completed_juz = sum(1 for p in progress if p.get("completed"))
+    
+    return {
+        "period_days": days,
+        "total_reading_minutes": total_minutes,
+        "total_ayahs_read": total_ayahs,
+        "days_active": days_active,
+        "average_minutes_per_day": round(total_minutes / max(days_active, 1), 1),
+        "completed_juz": completed_juz,
+        "sessions": len(sessions)
+    }
+
+@api_router.post("/quran-learning/bookmark")
+async def save_bookmark(
+    device_id: str,
+    juz_number: int,
+    ayah_number: int,
+    surah_name: str = ""
+):
+    """Save a bookmark for continue reading"""
+    try:
+        await db.quran_bookmarks.update_one(
+            {"device_id": device_id},
+            {
+                "$set": {
+                    "juz_number": juz_number,
+                    "ayah_number": ayah_number,
+                    "surah_name": surah_name,
+                    "updated_at": datetime.utcnow()
+                }
+            },
+            upsert=True
+        )
+        return {"success": True}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/quran-learning/bookmark/{device_id}")
+async def get_bookmark(device_id: str):
+    """Get saved bookmark for continue reading"""
+    bookmark = await db.quran_bookmarks.find_one({"device_id": device_id})
+    if not bookmark:
+        return {"bookmark": None}
+    
+    return {
+        "bookmark": {
+            "juz_number": bookmark.get("juz_number"),
+            "ayah_number": bookmark.get("ayah_number"),
+            "surah_name": bookmark.get("surah_name"),
+            "updated_at": bookmark.get("updated_at")
+        }
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
