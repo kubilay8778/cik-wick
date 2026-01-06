@@ -157,11 +157,10 @@ export default function QuranScreen() {
         <Text style={styles.ayahMeta}>Juz {item.juz} • Page {item.page}</Text>
       </View>
       <Text style={styles.ayahArabic}>{item.arabic}</Text>
-      {selectedLanguage === 'english' && (
-        <Text style={styles.ayahTranslation}>{item.english}</Text>
-      )}
-      {selectedLanguage === 'turkish' && (
-        <Text style={styles.ayahTranslation}>{item.turkish}</Text>
+      {selectedLanguage !== 'arabic' && (
+        <Text style={styles.ayahTranslation}>
+          {selectedLanguage === 'english' ? item.english : item.turkish}
+        </Text>
       )}
     </View>
   );
