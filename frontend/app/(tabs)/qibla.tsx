@@ -21,7 +21,6 @@ import Animated, {
   withSpring,
   interpolate,
 } from 'react-native-reanimated';
-import Constants from 'expo-constants';
 
 const { width } = Dimensions.get('window');
 const COMPASS_SIZE = width * 0.75;
