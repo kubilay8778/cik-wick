@@ -16,7 +16,6 @@ import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { format, differenceInSeconds, parse, addDays } from 'date-fns';
-import Constants from 'expo-constants';
 
 const COLORS = {
   primary: '#1B4D3E',
