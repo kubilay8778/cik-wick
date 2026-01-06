@@ -492,8 +492,10 @@ async def get_surah_with_translations(surah_number: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.get("/quran/juz/{juz_number}")
-async def get_juz(juz_number: int = Query(..., ge=1, le=30)):
+async def get_juz(juz_number: int):
     """Get all ayahs in a specific Juz"""
+    if juz_number < 1 or juz_number > 30:
+        raise HTTPException(status_code=400, detail="Juz number must be between 1 and 30")
     try:
         async with httpx.AsyncClient() as client:
             response = await client.get(
