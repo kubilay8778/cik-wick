@@ -109,25 +109,34 @@ export default function LearnScreen() {
 
   const loadData = async (id: string) => {
     try {
-      const [juzRes, progressRes, bookmarkRes] = await Promise.all([
-        axios.get(`${API_BASE}/api/quran-learning/juz-list`, { timeout: 15000 }),
-        axios.get(`${API_BASE}/api/quran-learning/progress/${id}`, { timeout: 15000 }),
-        axios.get(`${API_BASE}/api/quran-learning/bookmark/${id}`, { timeout: 15000 }),
-      ]);
-      
+      // Load juz list first
+      const juzRes = await axios.get(`${API_BASE}/api/quran-learning/juz-list`, { timeout: 15000 });
       console.log('Juz list loaded:', juzRes.data.juz_list?.length);
       setJuzList(juzRes.data.juz_list || []);
-      setProgress(progressRes.data.juz_progress || {});
-      setStats({
-        total_ayahs_read: progressRes.data.total_ayahs_read || 0,
-        completed_juz: progressRes.data.completed_juz || 0,
-        current_streak: progressRes.data.current_streak || 0,
-        overall_percentage: progressRes.data.overall_percentage || 0
-      });
-      setBookmark(bookmarkRes.data.bookmark);
+      
+      // Then load progress and bookmark
+      try {
+        const progressRes = await axios.get(`${API_BASE}/api/quran-learning/progress/${id}`, { timeout: 15000 });
+        setProgress(progressRes.data.juz_progress || {});
+        setStats({
+          total_ayahs_read: progressRes.data.total_ayahs_read || 0,
+          completed_juz: progressRes.data.completed_juz || 0,
+          current_streak: progressRes.data.current_streak || 0,
+          overall_percentage: progressRes.data.overall_percentage || 0
+        });
+      } catch (progressErr) {
+        console.log('Progress not found, using defaults');
+        setStats({ total_ayahs_read: 0, completed_juz: 0, current_streak: 0, overall_percentage: 0 });
+      }
+      
+      try {
+        const bookmarkRes = await axios.get(`${API_BASE}/api/quran-learning/bookmark/${id}`, { timeout: 15000 });
+        setBookmark(bookmarkRes.data.bookmark);
+      } catch (bookmarkErr) {
+        console.log('Bookmark not found');
+      }
     } catch (err) {
       console.error('Error loading learning data:', err);
-      // Set empty defaults on error
       setJuzList([]);
     } finally {
       setLoading(false);
