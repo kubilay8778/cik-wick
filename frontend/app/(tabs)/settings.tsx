@@ -33,7 +33,7 @@ const COLORS = {
   danger: '#E53935',
 };
 
-const API_BASE = Constants.expoConfig?.extra?.apiUrl || '';
+const API_BASE = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 
 const CALCULATION_METHODS = [
   { id: 0, name: 'Shia Ithna-Ashari (Jafari)', short: 'Jafari' },
