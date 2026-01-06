@@ -35,7 +35,7 @@ const COLORS = {
   isha: '#50E3C2',
 };
 
-const API_BASE = Constants.expoConfig?.extra?.apiUrl || '';
+const API_BASE = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 
 interface PrayerTime {
   name: string;
